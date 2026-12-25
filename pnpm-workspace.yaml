@@ -1,0 +1,2 @@
+patchedDependencies:
+  react-native-webview@13.8.6: patches/react-native-webview@13.8.6.patch

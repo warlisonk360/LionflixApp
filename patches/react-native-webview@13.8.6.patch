@@ -1,0 +1,24 @@
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
+index 6a48a810e977e692b68474a2677aa38b4bd8d7a3..4684ca900291ebd9fba8ca5aba3c2cf66cbd59af 100644
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewManagerImpl.kt
+@@ -331,13 +331,17 @@ class RNCWebViewManagerImpl {
+         } catch (e: JSONException) {
+           throw RuntimeException(e)
+         }
+-        "injectJavaScript" -> webView.evaluateJavascriptWithFallback(args.getString(0))
++        "injectJavaScript" -> {
++          val js = args?.getString(0)
++          if (js != null) webView.evaluateJavascriptWithFallback(js)
++        }
+         "loadUrl" -> {
+           if (args == null) {
+             throw RuntimeException("Arguments for loading an url are null!")
+           }
+           webView.progressChangedFilter.setWaitingForCommandLoadUrl(false)
+-          webView.loadUrl(args.getString(0))
++          val url = args.getString(0)
++          if (url != null) webView.loadUrl(url)
+         }
+         "requestFocus" -> webView.requestFocus()
+         "clearFormData" -> webView.clearFormData()
