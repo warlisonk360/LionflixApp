@@ -49,6 +49,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify React Native Gradle plugin
+        run: |
+          test -d node_modules/@react-native/gradle-plugin
+          ls -la node_modules/@react-native/gradle-plugin | head -20
+
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
 
