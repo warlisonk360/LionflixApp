@@ -47,12 +47,10 @@ jobs:
           ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.1.12297006"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --node-linker=hoisted
 
       - name: Verify React Native Gradle plugin
-        run: |
-          test -d node_modules/@react-native/gradle-plugin
-          ls -la node_modules/@react-native/gradle-plugin | head -20
+        run: test -d node_modules/@react-native/gradle-plugin
 
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
