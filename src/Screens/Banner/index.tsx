@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { findNodeHandle } from 'react-native';
 import { BannerContainer, BannerImage, Overlay, Title, Button, ButtonText, Meta, Row, PlayHint } from './style';
+
+const FocusButton: any = Button;
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import type { Movie, RootStackParamList } from '../../types';
@@ -10,9 +13,10 @@ import { isTVDevice } from '../../utils/tv';
 type Props = {
   movie?: Movie | null;
   loading?: boolean;
+  onWatchNode?: (node: number | null) => void;
 };
 
-function Banner({ movie, loading }: Props): React.JSX.Element {
+function Banner({ movie, loading, onWatchNode }: Props): React.JSX.Element {
   const [imageFailed, setImageFailed] = useState(false);
   const [focused, setFocused] = useState(false);
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
@@ -35,7 +39,8 @@ function Banner({ movie, loading }: Props): React.JSX.Element {
           <Meta $tv={isTVDevice}>Destaque</Meta>
           <Title numberOfLines={2} $tv={isTVDevice}>{loading ? 'Carregando destaque...' : (name || 'Sem destaque no momento')}</Title>
           <Row>
-            <Button
+            <FocusButton
+              ref={(node: any) => { onWatchNode?.(findNodeHandle(node)); }}
               activeOpacity={0.85}
               disabled={!id}
               accessibilityRole="button"
@@ -48,7 +53,7 @@ function Banner({ movie, loading }: Props): React.JSX.Element {
               $tv={isTVDevice}
             >
               <ButtonText $tv={isTVDevice}>Assistir</ButtonText>
-            </Button>
+            </FocusButton>
             {isTVDevice ? <PlayHint>{focused ? 'Pressione OK para abrir' : 'Selecione para ver detalhes'}</PlayHint> : null}
           </Row>
         </Overlay>

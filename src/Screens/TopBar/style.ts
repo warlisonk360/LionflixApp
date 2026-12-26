@@ -45,10 +45,10 @@ export const BtnMenu = styled.TouchableOpacity<{ $tv?: boolean; $focused?: boole
   justify-content: center;
   flex-direction: ${(p) => (p.$tv ? 'row' : 'column')};
   gap: ${(p) => (p.$tv ? 10 : 4)}px;
-  border-radius: 14px;
-  background-color: ${(p) => (p.$focused ? 'rgba(126,217,87,0.16)' : 'transparent')};
-  border-width: ${(p) => (p.$focused ? 1.5 : 1)}px;
-  border-color: ${(p) => (p.$focused ? '#8fe06a' : 'transparent')};
+  border-radius: 6px;
+  background-color: ${(p) => (p.$focused ? 'rgba(255,255,255,0.06)' : 'transparent')};
+  border-width: 1px;
+  border-color: ${(p) => (p.$focused ? '#DCE8D7' : 'transparent')};
 `;
 
 export const IconBadge = styled.View<{ $tv?: boolean; $focused?: boolean }>`
@@ -57,9 +57,9 @@ export const IconBadge = styled.View<{ $tv?: boolean; $focused?: boolean }>`
   border-radius: ${(p) => (p.$tv ? 10 : 14)}px;
   align-items: center;
   justify-content: center;
-  background-color: ${(p) => (p.$focused ? 'rgba(126,217,87,0.22)' : 'rgba(255,255,255,0.06)')};
+  background-color: ${(p) => (p.$focused ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.06)')};
   border-width: 1px;
-  border-color: ${(p) => (p.$focused ? 'rgba(183,240,168,0.55)' : 'rgba(255,255,255,0.08)')};
+  border-color: ${(p) => (p.$focused ? 'rgba(220,232,215,0.55)' : 'rgba(255,255,255,0.08)')};
 `;
 
 export const BtnLabel = styled.Text<{ $focused?: boolean; $tv?: boolean }>`

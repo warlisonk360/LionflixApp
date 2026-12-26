@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { FlatList, Text } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { FlatList, Text, findNodeHandle } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { Container, Header, Title, BackBtn, BackText, InputRow, SearchInput, SearchButton, SearchButtonText, ResultItem, Row, Poster, PosterFallback, ResultText, EmptyText } from './style';
@@ -12,6 +12,10 @@ import { useFocusKey } from '../../hooks/useFocusKey';
 
 type Result = { kind: 'movie' | 'serie'; id: number | string; name: string; poster?: string };
 
+const FocusInput: any = SearchInput;
+const FocusButton: any = SearchButton;
+const FocusBack: any = BackBtn;
+
 function Search(): React.JSX.Element {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const [term, setTerm] = useState('');
@@ -21,6 +25,9 @@ function Search(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const { isBroken, markBroken } = useBrokenImages();
   const { isFocused, bind } = useFocusKey<string>();
+  const [backNode, setBackNode] = useState<number | null>(null);
+  const [inputNode, setInputNode] = useState<number | null>(null);
+  const [goNode, setGoNode] = useState<number | null>(null);
 
   const handleSearch = async () => {
     const q = term.trim();
@@ -60,13 +67,24 @@ function Search(): React.JSX.Element {
   return (
     <Container $tv={isTVDevice}>
       <Header $tv={isTVDevice}>
-        <BackBtn onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} {...bind('back')} $focused={isFocused('back')} $tv={isTVDevice}>
+        <FocusBack
+          ref={(node: any) => { setBackNode(findNodeHandle(node)); }}
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          {...bind('back')}
+          nextFocusDown={inputNode ?? undefined}
+          $focused={isFocused('back')}
+          $tv={isTVDevice}
+        >
           <BackText $tv={isTVDevice}>Voltar</BackText>
-        </BackBtn>
+        </FocusBack>
         <Title $tv={isTVDevice}>Buscar</Title>
       </Header>
       <InputRow $tv={isTVDevice}>
-        <SearchInput
+        <FocusInput
+          ref={(node: any) => { setInputNode(findNodeHandle(node)); }}
           value={term}
           onChangeText={setTerm}
           placeholder="Digite o nome do filme ou série..."
@@ -77,11 +95,30 @@ function Search(): React.JSX.Element {
           autoCapitalize="none"
           autoCorrect={false}
           clearButtonMode="while-editing"
+          autoFocus={isTVDevice}
+          focusable={true}
+          nextFocusUp={backNode ?? undefined}
+          nextFocusRight={goNode ?? undefined}
+          {...bind('input')}
+          $focused={isFocused('input')}
           $tv={isTVDevice}
         />
-        <SearchButton onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Buscar" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} {...bind('go')} $focused={isFocused('go')} $tv={isTVDevice}>
+        <FocusButton
+          ref={(node: any) => { setGoNode(findNodeHandle(node)); }}
+          onPress={handleSearch}
+          accessibilityRole="button"
+          accessibilityLabel="Buscar"
+          accessibilityState={{ disabled: loading, busy: loading }}
+          disabled={loading}
+          focusable={true}
+          nextFocusUp={backNode ?? undefined}
+          nextFocusLeft={inputNode ?? undefined}
+          {...bind('go')}
+          $focused={isFocused('go')}
+          $tv={isTVDevice}
+        >
           <SearchButtonText $tv={isTVDevice}>{loading ? '...' : 'Ir'}</SearchButtonText>
-        </SearchButton>
+        </FocusButton>
       </InputRow>
       <FlatList
         data={results}

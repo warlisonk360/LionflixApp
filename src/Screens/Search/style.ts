@@ -28,14 +28,14 @@ export const InputRow = styled.View<{ $tv?: boolean }>`
   padding: ${(p) => (p.$tv ? '18px 28px' : '12px')};
   gap: 10px;
 `;
-export const SearchInput = styled.TextInput<{ $tv?: boolean }>`
+export const SearchInput = styled.TextInput<{ $tv?: boolean; $focused?: boolean }>`
   flex: 1;
   min-height: ${(p) => (p.$tv ? 58 : 48)}px;
   background-color: #1e2f19;
   color: #fff;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid #35512d;
+  border: 2px solid ${(p) => (p.$focused ? '#7FFFE1' : '#35512d')};
   font-size: ${(p) => (p.$tv ? 18 : 14)}px;
 `;
 export const SearchButton = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolean; disabled?: boolean }>`
@@ -48,7 +48,7 @@ export const SearchButton = styled.TouchableOpacity<{ $focused?: boolean; $tv?: 
   align-items: center;
   opacity: ${(p) => (p.disabled ? 0.7 : 1)};
   border-width: 2px;
-  border-color: ${(p) => (p.$focused ? '#fff' : 'transparent')};
+  border-color: ${(p) => (p.$focused ? '#7FFFE1' : 'transparent')};
 `;
 export const SearchButtonText = styled.Text<{ $tv?: boolean }>`
   color: #1a2d14;

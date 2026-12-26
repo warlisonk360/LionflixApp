@@ -8,7 +8,9 @@ import { getMovieId } from '../../utils/media';
 import { isTVDevice } from '../../utils/tv';
 import { CircleLetterSIcon, CollectionIcon, GridIcon, HomeIcon, RandomIcon, SearchIcon } from './icons';
 
-function TopBar(): React.JSX.Element {
+type Props = { nextFocusDownId?: number | null };
+
+function TopBar({ nextFocusDownId }: Props): React.JSX.Element {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const [focused, setFocused] = useState<string | null>(null);
 
@@ -52,6 +54,7 @@ function TopBar(): React.JSX.Element {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               onFocus={() => setFocused(item.key)}
               onBlur={() => setFocused((f) => (f === item.key ? null : f))}
+              nextFocusDown={nextFocusDownId ?? undefined}
               $focused={isFocused}
               $tv={isTVDevice}
             >

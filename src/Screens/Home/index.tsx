@@ -12,6 +12,7 @@ import { useAsync } from '../../hooks/useAsync';
 function Home(): React.JSX.Element {
   const { data, loading, error, reload } = useAsync<HomeData>(() => getHome(), []);
   const [refreshing, setRefreshing] = useState(false);
+  const [bannerWatchNode, setBannerWatchNode] = useState<number | null>(null);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -58,16 +59,16 @@ function Home(): React.JSX.Element {
 
   return (
     <Container $tv={isTVDevice}>
-      <TopBar />
+      <TopBar nextFocusDownId={bannerWatchNode} />
       <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void onRefresh(); }} tintColor="#dff0d8" />}>
         {isTVDevice ? (
           <TvLayout>
-            <TvHero><Banner movie={bannerMovie} loading={loading} /></TvHero>
+            <TvHero><Banner movie={bannerMovie} loading={loading} onWatchNode={setBannerWatchNode} /></TvHero>
             {body}
           </TvLayout>
         ) : (
           <>
-            <Banner movie={bannerMovie} loading={loading} />
+            <Banner movie={bannerMovie} loading={loading} onWatchNode={setBannerWatchNode} />
             {body}
           </>
         )}
