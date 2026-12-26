@@ -65,7 +65,7 @@ export const Overview = styled.Text<{ $tv?: boolean }>`
   margin-bottom: 22px;
   max-width: ${(p) => (p.$tv ? 900 : 9999)}px;
 `;
-export const Button = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolean }>`
+export const Button = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolean; disabled?: boolean }>`
   background-color: ${(p) => (p.$focused ? '#b7f0a8' : '#e8f5e3')};
   padding: ${(p) => (p.$tv ? '16px 28px' : '14px 18px')};
   min-height: 48px;
@@ -74,6 +74,7 @@ export const Button = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolea
   justify-content: center;
   align-self: flex-start;
   min-width: ${(p) => (p.$tv ? 220 : 0)}px;
+  opacity: ${(p) => (p.disabled ? 0.6 : 1)};
   border-width: 2px;
   border-color: ${(p) => (p.$focused ? '#fff' : 'transparent')};
 `;

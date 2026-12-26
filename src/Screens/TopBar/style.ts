@@ -1,4 +1,4 @@
-import styled from "styled-components/native";
+import styled from 'styled-components/native';
 
 export const Container = styled.View<{ $tv?: boolean }>`
   min-height: ${(p) => (p.$tv ? 92 : 80)}px;

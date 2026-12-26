@@ -1,184 +1,201 @@
-import axios from 'axios';
-import { API_BASE, API_AUTH_TMDB, API_TMDB } from '@env';
+import { APP_VERSION_CODE, APP_VERSION_NAME } from './appVersion';
+import type {
+  AppVersionInfo,
+  Collection,
+  Episode,
+  Genre,
+  Movie,
+  Pagination,
+  Serie,
+} from '../types';
 
-export type Movie = {
-  Id_Tmdb?: number | string;
-  idTmdb?: number | string;
-  id?: number | string;
-  NameMovie?: string;
-  Nome?: string;
-  Poster?: string;
-  poster_path?: string;
-  Backdrop?: string;
-  backdrop_path?: string;
-  Overview?: string;
-  overview?: string;
-  Link?: string;
-  LinkMovie?: string;
-  Genres?: number[];
-  Idade?: string;
-  [key: string]: any;
+export type {
+  AppVersionInfo,
+  Collection,
+  Episode,
+  Genre,
+  Movie,
+  Pagination,
+  Serie,
+} from '../types';
+import { API_BASE } from '../config/env';
+
+const normalizeBaseUrl = (base: string) => base.replace(/\/+$/, '');
+const BASE_URL = normalizeBaseUrl(API_BASE);
+
+type AnyRecord = Record<string, unknown>;
+
+const unwrap = <T>(payload: unknown): T => {
+  if (payload && typeof payload === 'object' && 'data' in (payload as AnyRecord)) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
 };
 
-export type Serie = {
-  idTmdb?: number | string;
-  id?: number | string;
-  Nome?: string;
-  name?: string;
-  foto?: string;
-  poster_path?: string;
-  banner?: string;
-  backdrop_path?: string;
-  descricao?: string;
-  overview?: string;
-  Idade?: string;
-  Total_Temporadas?: number | string;
-  [key: string]: any;
+const unwrapList = <T>(payload: unknown): T[] => {
+  const data = unwrap<unknown>(payload);
+  if (Array.isArray(data)) {return data as T[];}
+  if (data && typeof data === 'object') {
+    const rec = data as AnyRecord;
+    if (Array.isArray(rec.items)) {return rec.items as T[];}
+    if (Array.isArray(rec.results)) {return rec.results as T[];}
+  }
+  return [];
 };
 
-export type Episode = {
-  Ep?: string | number;
-  Nome_Ep?: string;
-  Temporadas?: string;
-  Link?: string;
-  [key: string]: any;
+const unwrapPaginated = <T>(payload: unknown): { items: T[]; pagination?: Pagination } => {
+  if (Array.isArray(payload)) {return { items: payload as T[] };}
+  if (payload && typeof payload === 'object') {
+    const rec = payload as AnyRecord;
+    const data = rec.data;
+    const pagination = (rec.pagination as Pagination | undefined) || undefined;
+    if (Array.isArray(data)) {return { items: data as T[], pagination };}
+    if (data && typeof data === 'object') {
+      const drec = data as AnyRecord;
+      if (Array.isArray(drec.items)) {return { items: drec.items as T[], pagination };}
+      if (Array.isArray(drec.results)) {return { items: drec.results as T[], pagination };}
+    }
+    if (Array.isArray(rec.items)) {return { items: rec.items as T[], pagination };}
+  }
+  return { items: unwrapList<T>(payload) };
 };
 
-export type Collection = {
-  title?: string;
-  info?: Movie[];
-  [key: string]: any;
+const request = async <T>(path: string, params?: Record<string, unknown>): Promise<T> => {
+  const url = new URL(`${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`);
+  if (params) {
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {url.searchParams.set(k, String(v));}
+    });
+  }
+  const res = await fetch(url.toString(), {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return (await res.json()) as T;
 };
 
-export type Genre = {
-  id: number;
-  name: string;
+export type HomeData = {
+  banners?: Movie[];
+  featured_movies?: Movie[];
+  featured_series?: Serie[];
+  collections_preview?: Collection[];
 };
 
-export type AppVersionInfo = {
-  msg: string;
-  version?: string;
-  versionName?: string;
-  versionCode?: number | string;
-  link?: string;
-  ano?: number | string;
+export type MoviesQuery = {
+  query?: string;
+  page?: number;
+  page_size?: number;
+  sort?: string;
+  genre_id?: number | string;
 };
 
-export const api = axios.create({
-  baseURL: API_BASE,
-  headers: { 'Content-Type': 'application/json' },
-  timeout: 15000,
-});
-
-export const tmdb = axios.create({
-  baseURL: API_TMDB || 'https://api.themoviedb.org/3',
-  headers: {
-    Authorization: API_AUTH_TMDB,
-    accept: 'application/json',
-  },
-  timeout: 15000,
-});
-
-const asArray = <T,>(data: any): T[] => (Array.isArray(data) ? data : data ? [data] : []);
-
-export const getTopTenMovies = async (): Promise<Movie[]> => asArray<Movie>((await api.get('/filmes/moviestopten')).data).map(normalizeMovie);
-export const getRandomMovies = async (): Promise<Movie[]> => asArray<Movie>((await api.get('/filmes/random')).data).map(normalizeMovie);
-export const getMovieByTmdbId = async (id: string | number): Promise<Movie | null> => {
-  const data = asArray<Movie>((await api.post('/filmes/tmdb', { id })).data).map(normalizeMovie);
-  if (data[0]) return data[0];
-  // fallback: some backends expect idTmdb or only have the movie in list endpoints
-  try {
-    const data2 = asArray<Movie>((await api.post('/filmes/tmdb', { idTmdb: id })).data).map(normalizeMovie);
-    if (data2[0]) return data2[0];
-  } catch {}
-  try {
-    const top = await getTopTenMovies();
-    const found = top.find((m) => String(m.Id_Tmdb ?? m.idTmdb ?? m.id) === String(id));
-    if (found) return found;
-  } catch {}
-  return null;
+export type SeriesQuery = {
+  query?: string;
+  page?: number;
+  page_size?: number;
+  type?: string;
 };
-const normalizeMovie = (m: any): Movie => {
-  if (!m || typeof m !== 'object') return m;
-  return {
-    ...m,
-    Id_Tmdb: m.Id_Tmdb ?? m.idTmdb ?? m.idtmdb ?? m.id_tmdb ?? m.id,
-    idTmdb: m.idTmdb ?? m.Id_Tmdb ?? m.idtmdb ?? m.id_tmdb ?? m.id,
-    id: m.id ?? m.Id_Tmdb ?? m.idTmdb ?? m.idtmdb ?? m.id_tmdb,
-    NameMovie: m.NameMovie ?? m.Nome ?? m.nome ?? m.title ?? m.name,
-    Nome: m.Nome ?? m.NameMovie ?? m.nome ?? m.title ?? m.name,
-    Poster: m.Poster ?? m.poster ?? m.poster_path ?? m.foto ?? m.Foto,
-    poster_path: m.poster_path ?? m.Poster ?? m.poster ?? m.foto ?? m.Foto,
-    Backdrop: m.Backdrop ?? m.backdrop ?? m.backdrop_path,
-    backdrop_path: m.backdrop_path ?? m.Backdrop ?? m.backdrop,
+
+export const getHome = async (): Promise<HomeData> => {
+  const res = await request<unknown>('/v1/home');
+  return unwrap<HomeData>(res) || {};
+};
+
+export const getFeaturedMovies = async (limit = 10): Promise<Movie[]> => {
+  const res = await request<unknown>('/v1/movies/featured', { limit });
+  return unwrapList<Movie>(res);
+};
+
+export const getRandomMovies = async (limit = 10): Promise<Movie[]> => {
+  const res = await request<unknown>('/v1/movies/random', { limit });
+  return unwrapList<Movie>(res);
+};
+
+export const getMovies = async (params: MoviesQuery = {}): Promise<{ items: Movie[]; pagination?: Pagination }> => {
+  const res = await request<unknown>('/v1/movies', params as Record<string, unknown>);
+  return unwrapPaginated<Movie>(res);
+};
+
+export const searchMovies = async (query: string, page = 1, pageSize = 20): Promise<{ items: Movie[]; pagination?: Pagination }> => {
+  return getMovies({ query, page, page_size: pageSize });
+};
+
+export const getMovieById = async (tmdbId: number | string): Promise<Movie | null> => {
+  const res = await request<unknown>(`/v1/movies/${encodeURIComponent(String(tmdbId))}`);
+  return unwrap<Movie>(res) ?? null;
+};
+
+export const getMovieGenres = async (): Promise<Genre[]> => {
+  const res = await request<unknown>('/v1/genres/movies');
+  return unwrapList<Genre>(res);
+};
+
+export const getMoviesByGenre = async (
+  genreId: number | string,
+  page = 1,
+  pageSize = 20,
+): Promise<{ items: Movie[]; pagination?: Pagination }> => {
+  const res = await request<unknown>(`/v1/movies/genres/${encodeURIComponent(String(genreId))}`, {
+    page,
+    page_size: pageSize,
+  });
+  const result = unwrapPaginated<Movie>(res);
+  if (result.items.length > 0 || result.pagination) {return result;}
+  return getMovies({ genre_id: genreId, page, page_size: pageSize });
+};
+
+type RawCollection = Collection & { title?: string; movies?: Movie[] };
+
+const normalizeCollection = (c: RawCollection | null | undefined): Collection | null => {
+  if (!c) {return null;}
+  const items = Array.isArray(c.items) ? c.items : Array.isArray(c.movies) ? c.movies : [];
+  return { ...c, name: c.name || c.title, items };
+};
+
+export const getCollections = async (): Promise<Collection[]> => {
+  const res = await request<unknown>('/v1/collections');
+  return unwrapList<RawCollection>(res).map((c) => normalizeCollection(c)).filter((c): c is Collection => c !== null);
+};
+
+export const getCollectionById = async (slugOrId: number | string): Promise<Collection | null> => {
+  const res = await request<unknown>(`/v1/collections/${encodeURIComponent(String(slugOrId))}`);
+  return normalizeCollection(unwrap<RawCollection>(res));
+};
+
+export const getSeriesList = async (params: SeriesQuery = {}): Promise<{ items: Serie[]; pagination?: Pagination }> => {
+  const res = await request<unknown>('/v1/series', params as Record<string, unknown>);
+  return unwrapPaginated<Serie>(res);
+};
+
+export const getSeriesById = async (tmdbId: number | string): Promise<Serie | null> => {
+  const res = await request<unknown>(`/v1/series/${encodeURIComponent(String(tmdbId))}`);
+  return unwrap<Serie>(res) ?? null;
+};
+
+export const getSeriesEpisodes = async (tmdbId: number | string, season?: number | string): Promise<Episode[]> => {
+  const res = await request<unknown>(`/v1/series/${encodeURIComponent(String(tmdbId))}/episodes`, {
+    season: season === undefined || season === '' ? undefined : season,
+  });
+  return unwrapList<Episode>(res);
+};
+
+export const getAppVersionInfo = async (): Promise<AppVersionInfo> => {
+  const payload = {
+    platform: 'android',
+    current_version: APP_VERSION_NAME,
+    current_build: APP_VERSION_CODE,
   };
+  const res = await request<unknown>('/v1/app/version/check', payload);
+  return (unwrap<AppVersionInfo>(res) || {}) as AppVersionInfo;
 };
 
-export const searchMovies = async (filme: string): Promise<Movie[]> => {
-  const data = (await api.post('/filmes/buscar', { filme })).data;
-  return asArray<Movie>(data).map(normalizeMovie);
-};
-export const getMoviesByGenre = async (genre: number | string): Promise<Movie[]> => asArray<Movie>((await api.post('/filmes/genres', { genre })).data).map(normalizeMovie);
-export const getMoviesForGenrePage = async (genre: number | string, page: number): Promise<{ items: Movie[]; totalPages: number }> => {
-  const data = (await api.post('/filmes/moviesforgenres', { genre, page })).data;
-  if (Array.isArray(data)) return { items: data.map(normalizeMovie), totalPages: 1 };
-  return { items: asArray<Movie>(data?.items || []).map(normalizeMovie), totalPages: Number(data?.totalPages || 1) };
-};
-export const getCollections = async (): Promise<Collection[]> => (await api.get('/filmes/collection')).data || [];
-
-export const getSeriesList = async (): Promise<Serie[]> => (await api.get('/series/lista')).data || [];
-export const getSeriesById = async (id: string | number): Promise<Serie | null> => {
-  // web uses /series/listaId, old app used /series/lista POST; try listaId then fallback
-  try {
-    const data = asArray<Serie>((await api.post('/series/listaId', { id })).data);
-    if (data[0]) return data[0];
-  } catch {}
-  try {
-    const data = asArray<Serie>((await api.post('/series/lista', { id })).data);
-    if (data[0]) return data[0];
-  } catch {}
-  // fallback: find in list
-  const all = await getSeriesList();
-  return all.find((s) => String(s.idTmdb ?? s.id) === String(id)) ?? null;
-};
-export const getSeriesEpisodes = async (id: string | number): Promise<Episode[]> => (await api.post('/series/episodios', { id })).data || [];
-
-export const getTmdbMovie = async (id: string | number) => (await tmdb.get(`/movie/${id}`, { params: { language: 'pt-BR' } })).data;
-export const getTmdbTv = async (id: string | number) => (await tmdb.get(`/tv/${id}`, { params: { language: 'pt-BR' } })).data;
-export const getTmdbMovieGenres = async (): Promise<Genre[]> => (await tmdb.get('/genre/movie/list', { params: { language: 'pt-BR' } })).data?.genres || [];
-
-export const getAppVersionInfo = async (
-  versionOrParams: string | { version?: string; versionName?: string; versionCode?: number | string },
-): Promise<AppVersionInfo> => {
-  const params =
-    typeof versionOrParams === 'string'
-      ? { version: versionOrParams, versionName: versionOrParams }
-      : versionOrParams;
-
-  const data = (await api.post('/version/app', params)).data || {};
-  const versionName =
-    typeof data.versionName === 'string'
-      ? data.versionName
-      : typeof data.version === 'string'
-        ? data.version
-        : params.versionName ?? params.version;
-  const versionCode =
-    typeof data.versionCode === 'number' || typeof data.versionCode === 'string'
-      ? data.versionCode
-      : params.versionCode;
-
-  return {
-    msg: String(data.msg ?? ''),
-    version: versionName ? String(versionName) : undefined,
-    versionName: versionName ? String(versionName) : undefined,
-    versionCode,
-    link: typeof data.link === 'string' ? data.link : undefined,
-    ano: typeof data.ano === 'number' || typeof data.ano === 'string' ? data.ano : undefined,
-  };
-};
-
+const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
 export const tmdbImage = (path?: string | null, size: 'w200' | 'w300' | 'w500' | 'w780' | 'original' = 'w500') => {
-  if (!path) return undefined;
-  if (path.startsWith('http')) return path;
-  return `https://image.tmdb.org/t/p/${size}${path}`;
+  if (!path) {return undefined;}
+  if (path.startsWith('http://') || path.startsWith('https://')) {return path;}
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${TMDB_IMAGE_BASE}/${size}${normalized}`;
 };

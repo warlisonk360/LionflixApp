@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
-import { faGrip, faDice, faHome, faSearch, faLayerGroup } from '@fortawesome/free-solid-svg-icons';
+import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { Container, CenterContent, BtnMenu, BtnLabel, LogoText, LogoAccent } from './style';
 import type { RootStackParamList } from '../../types';
 import { getRandomMovies } from '../../services/api';
+import { getMovieId } from '../../utils/media';
 import { isTVDevice } from '../../utils/tv';
 
 function TopBar(): React.JSX.Element {
@@ -14,21 +14,21 @@ function TopBar(): React.JSX.Element {
 
   const goRandom = async () => {
     try {
-      const movies = await getRandomMovies();
+      const movies = await getRandomMovies(10);
       const pick = movies?.[Math.floor(Math.random() * movies.length)];
-      const id = pick?.Id_Tmdb ?? pick?.idTmdb ?? pick?.id;
-      if (id != null) navigation.navigate('MovieDetails', { id });
+      const id = getMovieId(pick);
+      if (id != null) {navigation.navigate('MovieDetails', { id });}
     } catch {
-      // ignore
+      // mantém comportamento silencioso: ação opcional
     }
   };
 
   const items = [
-    { key: 'home', label: 'Início', icon: faHome, onPress: () => navigation.navigate('Home') },
-    { key: 'cat', label: 'Categorias', icon: faGrip, onPress: () => navigation.navigate('Categorias') },
-    { key: 'rand', label: 'Aleatório', icon: faDice, onPress: goRandom },
-    { key: 'col', label: 'Coleções', icon: faLayerGroup, onPress: () => navigation.navigate('Collections') },
-    { key: 'search', label: 'Buscar', icon: faSearch, onPress: () => navigation.navigate('Search') },
+    { key: 'home', label: 'Início', icon: '⌂', onPress: () => navigation.navigate('Home') },
+    { key: 'cat', label: 'Categorias', icon: '▦', onPress: () => navigation.navigate('Categorias') },
+    { key: 'rand', label: 'Aleatório', icon: '⚄', onPress: goRandom },
+    { key: 'col', label: 'Coleções', icon: '❐', onPress: () => navigation.navigate('Collections') },
+    { key: 'search', label: 'Buscar', icon: '⌕', onPress: () => navigation.navigate('Search') },
   ];
 
   return (
@@ -52,7 +52,9 @@ function TopBar(): React.JSX.Element {
               $focused={isFocused}
               $tv={isTVDevice}
             >
-              <FontAwesomeIcon icon={item.icon} color={isFocused ? '#b7f0a8' : 'white'} size={isTVDevice ? 24 : 28} />
+              <Text style={{ color: isFocused ? '#b7f0a8' : 'white', fontSize: isTVDevice ? 22 : 26 }} aria-hidden>
+                {item.icon}
+              </Text>
               {isTVDevice ? <BtnLabel $focused={isFocused}>{item.label}</BtnLabel> : null}
             </BtnMenu>
           );

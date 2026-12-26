@@ -3,29 +3,42 @@ import { FlatList, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { Container, Header, Title, BackBtn, BackText, InputRow, SearchInput, SearchButton, SearchButtonText, ResultItem, Row, Poster, PosterFallback, ResultText, EmptyText } from './style';
-import type { RootStackParamList } from '../../types';
-import { Movie, searchMovies, tmdbImage } from '../../services/api';
+import type { Movie, RootStackParamList, Serie } from '../../types';
+import { getSeriesList, searchMovies, tmdbImage } from '../../services/api';
+import { getMovieId, getMoviePoster, getMovieTitle, getSerieId, getSeriePoster, getSerieTitle } from '../../utils/media';
 import { isTVDevice } from '../../utils/tv';
+import { useBrokenImages } from '../../hooks/useBrokenImages';
+import { useFocusKey } from '../../hooks/useFocusKey';
+
+type Result = { kind: 'movie' | 'serie'; id: number | string; name: string; poster?: string };
 
 function Search(): React.JSX.Element {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const [term, setTerm] = useState('');
-  const [results, setResults] = useState<Movie[]>([]);
+  const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
-  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const { isBroken, markBroken } = useBrokenImages();
+  const { isFocused, bind } = useFocusKey<string>();
 
   const handleSearch = async () => {
     const q = term.trim();
-    if (!q || loading) return;
+    if (!q || loading) {return;}
     setLoading(true);
     setDone(true);
     setError(null);
     try {
-      const data = await searchMovies(q);
-      setResults(Array.isArray(data) ? data : []);
+      const [moviesRes, seriesRes] = await Promise.all([searchMovies(q), getSeriesList({ query: q })]);
+      const movies: Result[] = (moviesRes.items || []).flatMap((m: Movie) => {
+        const id = getMovieId(m);
+        return id == null ? [] : [{ kind: 'movie' as const, id, name: getMovieTitle(m), poster: tmdbImage(getMoviePoster(m), 'w300') }];
+      });
+      const series: Result[] = (seriesRes.items || []).flatMap((s: Serie) => {
+        const id = getSerieId(s);
+        return id == null ? [] : [{ kind: 'serie' as const, id, name: getSerieTitle(s), poster: tmdbImage(getSeriePoster(s), 'w300') }];
+      });
+      setResults([...movies, ...series]);
     } catch {
       setResults([]);
       setError('Não foi possível buscar agora. Tente novamente.');
@@ -37,7 +50,7 @@ function Search(): React.JSX.Element {
   return (
     <Container $tv={isTVDevice}>
       <Header $tv={isTVDevice}>
-        <BackBtn onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} onFocus={() => setFocusedKey('back')} onBlur={() => setFocusedKey((k)=>k==='back'?null:k)} $focused={focusedKey==='back'} $tv={isTVDevice}>
+        <BackBtn onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }} {...bind('back')} $focused={isFocused('back')} $tv={isTVDevice}>
           <BackText $tv={isTVDevice}>Voltar</BackText>
         </BackBtn>
         <Title $tv={isTVDevice}>Buscar</Title>
@@ -46,53 +59,48 @@ function Search(): React.JSX.Element {
         <SearchInput
           value={term}
           onChangeText={setTerm}
-          placeholder="Digite o nome do filme..."
+          placeholder="Digite o nome do filme ou série..."
           placeholderTextColor="#9db093"
           onSubmitEditing={handleSearch}
           returnKeyType="search"
-          accessibilityLabel="Buscar filme"
+          accessibilityLabel="Buscar filme ou série"
           autoCapitalize="none"
           autoCorrect={false}
           clearButtonMode="while-editing"
           $tv={isTVDevice}
         />
-        <SearchButton onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Buscar" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} onFocus={() => setFocusedKey('go')} onBlur={() => setFocusedKey((k)=>k==='go'?null:k)} $focused={focusedKey==='go'} $tv={isTVDevice}>
+        <SearchButton onPress={handleSearch} accessibilityRole="button" accessibilityLabel="Buscar" accessibilityState={{ disabled: loading, busy: loading }} disabled={loading} {...bind('go')} $focused={isFocused('go')} $tv={isTVDevice}>
           <SearchButtonText $tv={isTVDevice}>{loading ? '...' : 'Ir'}</SearchButtonText>
         </SearchButton>
       </InputRow>
       <FlatList
         data={results}
-        keyExtractor={(item, idx) => String(item.Id_Tmdb ?? item.idTmdb ?? item.id ?? idx)}
+        keyExtractor={(item) => `${item.kind}-${item.id}`}
         contentContainerStyle={{ padding: isTVDevice ? 24 : 12, paddingBottom: 30 }}
-        renderItem={({ item, index }) => {
-          const id = item.Id_Tmdb ?? item.idTmdb ?? (item as any).idtmdb ?? item.id;
-          const poster = tmdbImage(item.Poster || item.poster_path || (item as any).foto, 'w300');
-          const key = String(id ?? index);
-          const showPoster = !!poster && !brokenImages[key];
-          const name = item.NameMovie || item.Nome || (item as any).nome || item.title || 'Sem nome';
-          const focused = focusedKey === key;
+        renderItem={({ item }) => {
+          const key = `${item.kind}-${item.id}`;
+          const showPoster = !!item.poster && !isBroken(key);
+          const label = item.kind === 'serie' ? 'Série' : 'Filme';
           return (
             <ResultItem
-              onPress={() => { if (id != null) navigation.navigate('MovieDetails', { id }); }}
+              onPress={() => navigation.navigate(item.kind === 'serie' ? 'SerieDetails' : 'MovieDetails', { id: item.id })}
               accessibilityRole="button"
-              accessibilityLabel={`Abrir ${name}`}
-              accessibilityState={{ disabled: id == null }}
-              disabled={id == null}
-              onFocus={() => setFocusedKey(key)}
-              onBlur={() => setFocusedKey((k)=>k===key?null:k)}
-              $focused={focused}
+              accessibilityLabel={`Abrir ${item.name}`}
+              {...bind(key)}
+              $focused={isFocused(key)}
               $tv={isTVDevice}
             >
               <Row>
-                {showPoster ? <Poster source={{ uri: poster }} onError={() => setBrokenImages((p) => ({ ...p, [key]: true }))} $tv={isTVDevice} /> : <PosterFallback $tv={isTVDevice} />}
+                {showPoster ? <Poster source={{ uri: item.poster }} onError={() => markBroken(key)} $tv={isTVDevice} /> : <PosterFallback $tv={isTVDevice} />}
                 <Text style={{ flex: 1 }}>
-                  <ResultText numberOfLines={2} $tv={isTVDevice}>{name}</ResultText>
+                  <ResultText numberOfLines={2} $tv={isTVDevice}>{item.name}</ResultText>
+                  <EmptyText $tv={false}> {label}</EmptyText>
                 </Text>
               </Row>
             </ResultItem>
           );
         }}
-        ListEmptyComponent={<EmptyText $tv={isTVDevice}>{loading ? 'Buscando...' : error ? error : done ? 'Nenhum resultado encontrado.' : 'Pesquise um filme pelo nome.'}</EmptyText>}
+        ListEmptyComponent={<EmptyText $tv={isTVDevice}>{loading ? 'Buscando...' : error ? error : done ? 'Nenhum resultado encontrado.' : 'Pesquise um filme ou série pelo nome.'}</EmptyText>}
       />
     </Container>
   );

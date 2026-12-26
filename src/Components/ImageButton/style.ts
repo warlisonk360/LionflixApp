@@ -1,4 +1,4 @@
-import styled from "styled-components/native";
+import styled from 'styled-components/native';
 
 export const ListButton = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolean }>`
   width: ${(p) => (p.$tv ? 190 : 130)}px;
