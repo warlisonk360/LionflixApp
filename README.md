@@ -19,7 +19,7 @@ pnpm install
 2. (Opcional) A URL da API fica em `src/config/env.ts` (`API_BASE`). O padrão já aponta para a API pública:
 
 ```ts
-export const API_BASE = 'https://lionflix-api.vercel.app/api';
+export const API_BASE = 'https://sua-api.exemplo.com/api';
 ```
 
 > O app consome apenas a API Lionflix (`/api/v1`). Não configure token do TMDB no cliente.

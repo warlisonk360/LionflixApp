@@ -6,6 +6,7 @@ import type { Movie, RootStackParamList } from '../../types';
 import { getMovieById, tmdbImage } from '../../services/api';
 import { getMovieBackdrop, getMovieLink, getMovieOverview, getMoviePoster, getMovieRating, getMovieTitle } from '../../utils/media';
 import DetailsLayout from '../../Components/DetailsLayout';
+import { isTVDevice } from '../../utils/tv';
 import { useAsync } from '../../hooks/useAsync';
 
 type R = RouteProp<RootStackParamList, 'MovieDetails'>;
@@ -17,7 +18,7 @@ function MovieDetails(): React.JSX.Element {
 
   const name = getMovieTitle(movie);
   const poster = tmdbImage(getMoviePoster(movie), 'w500');
-  const backdrop = tmdbImage(getMovieBackdrop(movie), 'original');
+  const backdrop = tmdbImage(getMovieBackdrop(movie), isTVDevice ? 'w780' : 'w500');
   const overview = getMovieOverview(movie);
   const rating = getMovieRating(movie);
   const hasLink = !!getMovieLink(movie);

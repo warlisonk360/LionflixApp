@@ -1,37 +1,94 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { Container, Header, BackBtn, BackText, Title, Grid, Card, CardImage, Overlay, CardText, EmptyText } from './style';
 import type { Genre, RootStackParamList } from '../../types';
 import { getMovieGenres, getMoviesByGenre, tmdbImage } from '../../services/api';
-import { getMovieBackdrop, getMoviePoster } from '../../utils/media';
+import { getMovieBackdrop, getMovieId, getMoviePoster } from '../../utils/media';
 import { isTVDevice } from '../../utils/tv';
-import { useAsync } from '../../hooks/useAsync';
 import { useBrokenImages } from '../../hooks/useBrokenImages';
 import { useFocusKey } from '../../hooks/useFocusKey';
 
 type GenreItem = { id: number; name: string; image?: string };
 
+const mapWithLimit = async <T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> => {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    while (i < items.length) {
+      const idx = i++;
+      out[idx] = await fn(items[idx]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+};
+
 function Categorias(): React.JSX.Element {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { isBroken, markBroken } = useBrokenImages();
   const { isFocused, bind } = useFocusKey<string | number>();
+  const [genres, setGenres] = useState<GenreItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const { data, loading, error } = useAsync<GenreItem[]>(async () => {
-    const list = await getMovieGenres();
-    return Promise.all(list.map(async (g: Genre) => {
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
       try {
-        const movies = await getMoviesByGenre(g.id, 1, 1);
-        const m = movies.items?.[0];
-        const img = tmdbImage(getMovieBackdrop(m) || getMoviePoster(m), 'w500');
-        return { id: g.id, name: g.name, image: img || undefined };
+        const list = await getMovieGenres();
+        if (!mounted) {return;}
+        const base = list.map((g: Genre) => ({ id: g.id, name: g.name }));
+        setGenres(base);
+        setLoading(false);
+
+        const usedMovieIds = new Set<string>();
+        const usedImages = new Set<string>();
+
+        // Embaralha a ordem de preenchimento para variar entre aberturas.
+        const shuffled = [...base].sort(() => Math.random() - 0.5);
+
+        void mapWithLimit(shuffled, 4, async (g) => {
+          try {
+            const randomPage = 1 + Math.floor(Math.random() * 5);
+            const [r1, r2] = await Promise.allSettled([
+              getMoviesByGenre(g.id, randomPage, 20),
+              getMoviesByGenre(g.id, 1, 20),
+            ]);
+            const items = [
+              ...(r1.status === 'fulfilled' ? r1.value.items || [] : []),
+              ...(r2.status === 'fulfilled' ? r2.value.items || [] : []),
+            ];
+
+            const candidates = items
+              .map((m) => {
+                const movieId = getMovieId(m);
+                const img = tmdbImage(getMovieBackdrop(m) || getMoviePoster(m), 'w300');
+                return { movieKey: movieId != null ? String(movieId) : undefined, img };
+              })
+              .filter((c): c is { movieKey: string | undefined; img: string } => !!c.img);
+
+            // evita repetir filme/imagem entre categorias; se não der, usa qualquer candidato
+            const pick =
+              candidates.find((c) => (!c.movieKey || !usedMovieIds.has(c.movieKey)) && !usedImages.has(c.img))
+              || candidates[Math.floor(Math.random() * Math.max(1, candidates.length))];
+
+            if (mounted && pick?.img) {
+              if (pick.movieKey) {usedMovieIds.add(pick.movieKey);}
+              usedImages.add(pick.img);
+              setGenres((prev) => prev.map((it) => (it.id === g.id ? { ...it, image: pick.img } : it)));
+            }
+          } catch {
+            // mantém card sem imagem
+          }
+        });
       } catch {
-        return { id: g.id, name: g.name };
+        if (mounted) { setError('Erro'); setLoading(false); }
       }
-    }));
+    })();
+    return () => { mounted = false; };
   }, []);
-  const genres = data ?? [];
 
   return (
     <Container $tv={isTVDevice}>

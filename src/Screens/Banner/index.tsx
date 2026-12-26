@@ -21,7 +21,7 @@ function Banner({ movie, loading }: Props): React.JSX.Element {
   useEffect(() => { setImageFailed(false); }, [id]);
 
   const name = movie ? getMovieTitle(movie) : undefined;
-  const image = tmdbImage(getMovieBackdrop(movie), 'original');
+  const image = tmdbImage(getMovieBackdrop(movie), isTVDevice ? 'w780' : 'w500');
 
   return (
     <BannerContainer $tv={isTVDevice}>

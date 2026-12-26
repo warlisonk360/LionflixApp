@@ -1,6 +1,7 @@
 export type RootStackParamList = {
   Home: undefined;
   MovieDetails: { id: number | string };
+  Series: undefined;
   SerieDetails: { id: number | string };
   PlayerMovie: { id: number | string; title?: string };
   SeriePlayer: {

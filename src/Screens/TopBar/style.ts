@@ -1,14 +1,19 @@
 import styled from 'styled-components/native';
 
 export const Container = styled.View<{ $tv?: boolean }>`
-  min-height: ${(p) => (p.$tv ? 92 : 80)}px;
-  background-color: ${(p) => (p.$tv ? '#142310' : '#233d1d')};
+  min-height: ${(p) => (p.$tv ? 96 : 84)}px;
+  background-color: ${(p) => (p.$tv ? '#13240f' : '#1a3215')};
   flex-direction: row;
   justify-content: ${(p) => (p.$tv ? 'flex-start' : 'center')};
   align-items: center;
-  padding-horizontal: ${(p) => (p.$tv ? 28 : 0)}px;
-  border-bottom-width: ${(p) => (p.$tv ? 1 : 0)}px;
-  border-bottom-color: rgba(183, 240, 168, 0.15);
+  padding-horizontal: ${(p) => (p.$tv ? 28 : 10)}px;
+  border-bottom-width: 1px;
+  border-bottom-color: rgba(126, 217, 87, 0.22);
+  shadow-color: #000;
+  shadow-opacity: 0.18;
+  shadow-radius: 8px;
+  shadow-offset: 0px 3px;
+  elevation: 6;
 `;
 
 export const LogoText = styled.Text`
@@ -27,27 +32,39 @@ export const CenterContent = styled.View<{ $tv?: boolean }>`
   flex: 1;
   flex-direction: row;
   align-items: center;
-  justify-content: ${(p) => (p.$tv ? 'flex-start' : 'space-around')};
-  padding-horizontal: ${(p) => (p.$tv ? 0 : 16)}px;
-  gap: ${(p) => (p.$tv ? 10 : 0)}px;
+  justify-content: center;
+  padding-horizontal: ${(p) => (p.$tv ? 0 : 2)}px;
+  gap: ${(p) => (p.$tv ? 12 : 6)}px;
 `;
 
 export const BtnMenu = styled.TouchableOpacity<{ $tv?: boolean; $focused?: boolean }>`
-  min-width: 44px;
-  min-height: 44px;
-  padding: ${(p) => (p.$tv ? '10px 16px' : '8px')};
+  min-width: ${(p) => (p.$tv ? 120 : 56)}px;
+  min-height: 48px;
+  padding: ${(p) => (p.$tv ? '10px 14px' : '8px 6px')};
   align-items: center;
   justify-content: center;
   flex-direction: ${(p) => (p.$tv ? 'row' : 'column')};
-  gap: ${(p) => (p.$tv ? 10 : 0)}px;
-  border-radius: 10px;
-  background-color: ${(p) => (p.$focused ? 'rgba(183,240,168,0.12)' : 'transparent')};
-  border-width: ${(p) => (p.$tv ? 2 : 0)}px;
-  border-color: ${(p) => (p.$focused ? '#b7f0a8' : 'transparent')};
+  gap: ${(p) => (p.$tv ? 10 : 4)}px;
+  border-radius: 14px;
+  background-color: ${(p) => (p.$focused ? 'rgba(126,217,87,0.16)' : 'transparent')};
+  border-width: ${(p) => (p.$focused ? 1.5 : 1)}px;
+  border-color: ${(p) => (p.$focused ? '#8fe06a' : 'transparent')};
 `;
 
-export const BtnLabel = styled.Text<{ $focused?: boolean }>`
-  color: ${(p) => (p.$focused ? '#dff7d6' : '#e8f1e4')};
-  font-size: 15px;
+export const IconBadge = styled.View<{ $tv?: boolean; $focused?: boolean }>`
+  width: ${(p) => (p.$tv ? 40 : 46)}px;
+  height: ${(p) => (p.$tv ? 40 : 46)}px;
+  border-radius: ${(p) => (p.$tv ? 10 : 14)}px;
+  align-items: center;
+  justify-content: center;
+  background-color: ${(p) => (p.$focused ? 'rgba(126,217,87,0.22)' : 'rgba(255,255,255,0.06)')};
+  border-width: 1px;
+  border-color: ${(p) => (p.$focused ? 'rgba(183,240,168,0.55)' : 'rgba(255,255,255,0.08)')};
+`;
+
+export const BtnLabel = styled.Text<{ $focused?: boolean; $tv?: boolean }>`
+  color: ${(p) => (p.$focused ? '#dff7d6' : '#dce9d6')};
+  font-size: ${(p) => (p.$tv ? 15 : 11)}px;
   font-weight: 700;
+  letter-spacing: 0.2px;
 `;

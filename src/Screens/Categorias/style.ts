@@ -7,8 +7,18 @@ export const BackBtn = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boole
 export const BackText = styled.Text<{ $tv?: boolean }>`color:#fff; font-weight:700; font-size:${(p)=>(p.$tv ? 16 : 14)}px;`;
 export const Title = styled.Text<{ $tv?: boolean }>`color:#fff; font-size:${(p)=>(p.$tv ? 30 : 20)}px; font-weight:bold;`;
 export const Grid = styled.View`flex-direction:row; flex-wrap:wrap; justify-content:space-between;`;
-export const Card = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolean }>`width:${(p)=>(p.$tv ? '32%' : '48.5%')}; height:${(p)=>(p.$tv ? 170 : 120)}px; margin-bottom:${(p)=>(p.$tv ? 16 : 12)}px; border-radius:12px; overflow:hidden; background-color:#22361d; border-width:3px; border-color:${(p)=>(p.$focused ? '#b7f0a8' : 'transparent')}; transform:${(p)=>(p.$focused ? 'scale(1.02)' : 'scale(1)')};`;
+export const Card = styled.TouchableOpacity<{ $focused?: boolean; $tv?: boolean }>`
+  width:${(p)=>(p.$tv ? '32%' : '48.5%')};
+  height:${(p)=>(p.$tv ? 210 : 160)}px;
+  margin-bottom:${(p)=>(p.$tv ? 18 : 14)}px;
+  border-radius:14px;
+  overflow:hidden;
+  background-color:#22361d;
+  border-width:3px;
+  border-color:${(p)=>(p.$focused ? '#b7f0a8' : 'transparent')};
+  transform:${(p)=>(p.$focused ? 'scale(1.02)' : 'scale(1)')};
+`;
 export const CardImage = styled.ImageBackground`flex:1; justify-content:flex-end;`;
-export const Overlay = styled.View<{ $focused?: boolean }>`background-color:${(p)=>(p.$focused ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.38)')}; padding:10px; min-height:100%; justify-content:flex-end;`;
-export const CardText = styled.Text<{ $tv?: boolean }>`color:#fff; font-size:${(p)=>(p.$tv ? 20 : 16)}px; font-weight:800;`;
+export const Overlay = styled.View<{ $focused?: boolean }>`background-color:${(p)=>(p.$focused ? 'rgba(0,0,0,0.20)' : 'rgba(0,0,0,0.40)')}; padding:12px; min-height:100%; justify-content:flex-end;`;
+export const CardText = styled.Text<{ $tv?: boolean }>`color:#fff; font-size:${(p)=>(p.$tv ? 22 : 17)}px; font-weight:800;`;
 export const EmptyText = styled.Text<{ $tv?: boolean }>`color:#d7e4d2; text-align:center; margin:20px 0; font-size:${(p)=>(p.$tv ? 18 : 14)}px;`;

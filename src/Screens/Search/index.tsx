@@ -29,15 +29,25 @@ function Search(): React.JSX.Element {
     setDone(true);
     setError(null);
     try {
-      const [moviesRes, seriesRes] = await Promise.all([searchMovies(q), getSeriesList({ query: q })]);
-      const movies: Result[] = (moviesRes.items || []).flatMap((m: Movie) => {
-        const id = getMovieId(m);
-        return id == null ? [] : [{ kind: 'movie' as const, id, name: getMovieTitle(m), poster: tmdbImage(getMoviePoster(m), 'w300') }];
-      });
-      const series: Result[] = (seriesRes.items || []).flatMap((s: Serie) => {
-        const id = getSerieId(s);
-        return id == null ? [] : [{ kind: 'serie' as const, id, name: getSerieTitle(s), poster: tmdbImage(getSeriePoster(s), 'w300') }];
-      });
+      const [moviesRes, seriesRes] = await Promise.allSettled([searchMovies(q), getSeriesList({ q, query: q })]);
+      const movies: Result[] = moviesRes.status === 'fulfilled'
+        ? (moviesRes.value.items || []).flatMap((m: Movie) => {
+            const id = getMovieId(m);
+            return id == null ? [] : [{ kind: 'movie' as const, id, name: getMovieTitle(m), poster: tmdbImage(getMoviePoster(m), 'w300') }];
+          })
+        : [];
+      const series: Result[] = seriesRes.status === 'fulfilled'
+        ? (seriesRes.value.items || []).flatMap((s: Serie) => {
+            const id = getSerieId(s);
+            return id == null ? [] : [{ kind: 'serie' as const, id, name: getSerieTitle(s), poster: tmdbImage(getSeriePoster(s), 'w300') }];
+          })
+        : [];
+      if (moviesRes.status === 'rejected' && seriesRes.status === 'rejected') {
+        throw moviesRes.reason;
+      }
+      if (moviesRes.status === 'rejected' || seriesRes.status === 'rejected') {
+        setError('Alguns resultados não puderam ser carregados.');
+      }
       setResults([...movies, ...series]);
     } catch {
       setResults([]);

@@ -61,13 +61,15 @@ const unwrapPaginated = <T>(payload: unknown): { items: T[]; pagination?: Pagina
 };
 
 const request = async <T>(path: string, params?: Record<string, unknown>): Promise<T> => {
-  const url = new URL(`${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`);
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') {url.searchParams.set(k, String(v));}
-    });
-  }
-  const res = await fetch(url.toString(), {
+  const base = `${BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+  const query = params
+    ? Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+      .join('&')
+    : '';
+  const url = query ? `${base}?${query}` : base;
+  const res = await fetch(url, {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
@@ -85,6 +87,7 @@ export type HomeData = {
 };
 
 export type MoviesQuery = {
+  q?: string;
   query?: string;
   page?: number;
   page_size?: number;
@@ -93,6 +96,7 @@ export type MoviesQuery = {
 };
 
 export type SeriesQuery = {
+  q?: string;
   query?: string;
   page?: number;
   page_size?: number;
@@ -120,7 +124,7 @@ export const getMovies = async (params: MoviesQuery = {}): Promise<{ items: Movi
 };
 
 export const searchMovies = async (query: string, page = 1, pageSize = 20): Promise<{ items: Movie[]; pagination?: Pagination }> => {
-  return getMovies({ query, page, page_size: pageSize });
+  return getMovies({ q: query, query, page, page_size: pageSize });
 };
 
 export const getMovieById = async (tmdbId: number | string): Promise<Movie | null> => {
@@ -188,6 +192,28 @@ export const getAppVersionInfo = async (): Promise<AppVersionInfo> => {
     current_version: APP_VERSION_NAME,
     current_build: APP_VERSION_CODE,
   };
+
+  // API v1: tenta POST (contrato atual) e cai para GET por compatibilidade.
+  try {
+    const base = `${BASE_URL}/v1/app/version/check`;
+    const postRes = await fetch(base, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (postRes.ok) {
+      return (unwrap<AppVersionInfo>((await postRes.json()) as unknown) || {}) as AppVersionInfo;
+    }
+    if (postRes.status !== 405 && postRes.status !== 404) {
+      throw new Error(`HTTP ${postRes.status}`);
+    }
+  } catch (e) {
+    // continua para fallback GET abaixo quando fizer sentido
+    if (e instanceof Error && /^HTTP \d+/.test(e.message) && !/HTTP (404|405)/.test(e.message)) {
+      throw e;
+    }
+  }
+
   const res = await request<unknown>('/v1/app/version/check', payload);
   return (unwrap<AppVersionInfo>(res) || {}) as AppVersionInfo;
 };

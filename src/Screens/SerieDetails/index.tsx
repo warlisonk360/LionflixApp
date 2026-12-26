@@ -6,6 +6,7 @@ import type { RootStackParamList, Serie } from '../../types';
 import { getSeriesById, tmdbImage } from '../../services/api';
 import { getSerieBackdrop, getSerieOverview, getSeriePoster, getSerieRating, getSerieSeasonsCount, getSerieTitle } from '../../utils/media';
 import DetailsLayout from '../../Components/DetailsLayout';
+import { isTVDevice } from '../../utils/tv';
 import { useAsync } from '../../hooks/useAsync';
 
 type R = RouteProp<RootStackParamList, 'SerieDetails'>;
@@ -17,7 +18,7 @@ function SerieDetails(): React.JSX.Element {
 
   const name = getSerieTitle(serie);
   const poster = tmdbImage(getSeriePoster(serie), 'w500');
-  const backdrop = tmdbImage(getSerieBackdrop(serie), 'original');
+  const backdrop = tmdbImage(getSerieBackdrop(serie), isTVDevice ? 'w780' : 'w500');
   const overview = getSerieOverview(serie);
   const seasons = getSerieSeasonsCount(serie);
   const rating = getSerieRating(serie);

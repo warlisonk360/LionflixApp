@@ -8,6 +8,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import Home from './src/Screens/Home';
 import MovieDetails from './src/Screens/MovieDetails';
 import SerieDetails from './src/Screens/SerieDetails';
+import Series from './src/Screens/Series';
 import PlayerMovie from './src/Screens/PlayerMovie';
 import SeriePlayer from './src/Screens/SeriePlayer';
 import Search from './src/Screens/Search';
@@ -34,6 +35,7 @@ function App(): React.JSX.Element {
           <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Home" component={Home} />
             <Stack.Screen name="MovieDetails" component={MovieDetails} />
+            <Stack.Screen name="Series" component={Series} />
             <Stack.Screen name="SerieDetails" component={SerieDetails} />
             <Stack.Screen name="PlayerMovie" component={PlayerMovie} />
             <Stack.Screen name="SeriePlayer" component={SeriePlayer} />
